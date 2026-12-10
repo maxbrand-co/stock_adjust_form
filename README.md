@@ -1,0 +1,2 @@
+# stockadjust
+Penyesuaian stock barang
