@@ -6,21 +6,54 @@
 <title>Form Penyesuaian Stock Outlet · Maxbrand</title>
 <style>
 *{box-sizing:border-box}body{margin:0;background:#f6f4ed;color:#272820;font:16px/1.5 'DM Sans',system-ui,sans-serif}main{max-width:610px;margin:auto;padding:28px 16px 60px}header{border-top:5px solid #bf922d;padding:20px 0 12px}header small{font-weight:750;letter-spacing:.12em;color:#635d48}h1{font-size:clamp(28px,5vw,38px);line-height:1.15;margin:10px 0}section,fieldset{background:white;border:1px solid #ddd9cb;border-radius:14px;padding:18px;margin:12px 0;min-width:0}label,legend{font-weight:650}input,select,button{font:inherit;min-height:44px}input,select{width:100%;border:1px solid #adafa0;border-radius:8px;padding:9px 12px;background:white;color:inherit;margin:6px 0 12px}button{border:1px solid #b9b9a9;border-radius:8px;padding:8px 14px;background:white;color:inherit;cursor:pointer}button:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid #89681b;outline-offset:2px}.chips{display:flex;flex-wrap:wrap;gap:8px}.chips button[aria-pressed=true],.primary{background:#303f36;color:white}.results{display:grid;gap:6px}.results button{text-align:left}.muted,output{color:#5c6156;font-size:14px}#chosen{font-weight:700}#notice{padding:10px 12px;background:#eee8d6;border-radius:8px}#status:empty{display:none}.primary{width:100%;font-weight:650}button:disabled{opacity:.5;cursor:default}[hidden]{display:none!important}
-.line{display:grid;grid-template-columns:minmax(0,1fr) 94px auto;align-items:center;gap:10px;border-top:1px solid #eee9df;padding:10px 0}.line input{margin:3px 0}.line small,.line label{display:block;font-size:13px}.line strong{overflow-wrap:anywhere}.line button{font-size:14px}.line input:invalid{border-color:#b16b48}
-.photos{display:flex;flex-wrap:wrap;gap:10px}.photo{width:104px;margin:0}.photo img{display:block;width:104px;height:82px;object-fit:cover;border-radius:6px}.photo button{width:100%;margin:4px 0}.photo a{display:block}#photoCount{font-weight:400}#photoStatus{display:block;margin-bottom:8px}
+.line {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(68px, 30%) 48px;
+  gap: 8px 10px;
+  align-items: end;
+  border-top: 1px solid #eee9df;
+  padding: 14px 0;
+}
+.line-info { grid-column: 1 / -1; overflow-wrap: anywhere }
+.line small, .line label { display: block; font-size: 14px }
+.line input, .line select { display: block; height: 48px; min-width: 0; margin: 4px 0 0 }
+.line input:invalid { border-color: #b16b48 }
+.remove { display: grid; place-items: center; width: 48px; height: 48px; padding: 0; font: 600 30px/1 system-ui,sans-serif; color: #553b34 }
+#resetForm { display: block; margin: 12px 0 0 auto }
+#causeBox { margin-top: 16px }
+.photos{display:flex;flex-wrap:wrap;gap:10px}.photo{width:104px;margin:0}.photo img{display:block;width:104px;height:82px;object-fit:cover;border-radius:6px}.photo{position:relative}.photo .remove{position:absolute;top:2px;right:2px;background:white;width:44px;height:44px}.photo a{display:block}#photoCount{font-weight:400}#photoStatus{display:block;margin-bottom:8px}
 </style></head>
 <body><main>
 <header><small>MAXBRAND</small><h1>Form Penyesuaian Stock Outlet</h1></header>
 <p id="notice" hidden></p>
 <form id="entry"><fieldset id="controls" style="padding:0;border:0;background:none;margin:0">
-<section><p style="margin-top:0"><strong>Jenis penyesuaian</strong></p><div id="types" class="chips" role="group" aria-label="Jenis penyesuaian"></div></section>
+<section><p style="margin-top:0"><strong>Jenis penyesuaian</strong></p><div id="types" class="chips" role="group" aria-label="Jenis penyesuaian"></div>
+<div id="causeBox" hidden>
+  <label for="cause">Penyebab rusak</label>
+  <select id="cause" disabled>
+    <option value="">Pilih penyebab rusak</option>
+    <option>Basi / busuk</option>
+    <option>Dibatalkan customer / driver</option>
+    <option>Gosong</option>
+    <option>Rusak dari gudang</option>
+    <option>Salah buat / salah takaran</option>
+    <option>Sisa / tidak habis terjual</option>
+    <option>Utk bersihkan mesin</option>
+    <option value="other">Yang lain</option>
+  </select>
+  <div id="otherCauseBox" hidden>
+    <label for="otherCause">Tuliskan penyebabnya</label>
+    <input id="otherCause" maxlength="500" disabled>
+  </div>
+</div></section>
 <section id="productBox" hidden><label for="query">Tambah barang</label><input id="query" type="search" autocomplete="off" placeholder="Cari nama, varian, atau SKU"><div id="matches" class="results"></div><output id="hint" aria-live="polite"></output></section>
 <section id="basket" hidden><strong id="count"></strong><div id="lines"></div></section>
-<section id="proof" hidden><label for="photoPicker">Foto bukti <span id="photoCount">(0/5)</span></label><p class="muted" id="photoHelp">Opsional. Pilih hingga 5 foto untuk laporan ini.</p><input type="file" id="photoPicker" accept="image/*" multiple aria-describedby="photoHelp"><output id="photoStatus" aria-live="polite"></output><div id="photos" class="photos"></div></section>
-<section id="details" hidden><label for="staff">Nama staf</label><input id="staff" autocomplete="name" required><label for="incident">Tanggal kejadian</label><input id="incident" type="date" required>
+<section id="proof" hidden><label for="photoPicker">Foto bukti <span id="photoCount">(0/5)</span></label><p class="muted" id="photoHelp">Wajib melampirkan 1–5 foto per laporan.</p><input type="file" id="photoPicker" accept="image/*" multiple required aria-describedby="photoHelp"><output id="photoStatus" aria-live="polite"></output><div id="photos" class="photos"></div></section>
+<section id="details" hidden><label for="staff">Nama staf</label><input id="staff" autocomplete="name" required><label for="incident">Tanggal kejadian (wajib)</label><input id="incident" type="date" required>
 <label for="production">Tanggal produksi (jika ada)</label><input id="production" type="date">
-<div id="causeBox" hidden><label for="cause">Penyebab rusak</label><input id="cause" maxlength="500"></div>
+
 <label for="notes">Keterangan (opsional)</label><input id="notes" maxlength="1500"><div id="destinationBox" hidden><label for="destination">Tujuan mutasi</label><input id="destination"></div><button class="primary" type="submit" id="submit">Kirim laporan</button></section>
+<button type="button" id="resetForm" hidden>Reset form</button>
 </fieldset></form><p id="status" role="status" aria-live="polite"></p>
 </main><script>
 const params=new URLSearchParams(location.hash.slice(1));
@@ -54,7 +87,7 @@ function drawLines() {
   el('lines').replaceChildren();
   lines.forEach((line,i)=>{
     const row=document.createElement('div'); row.className='line';
-    const info=document.createElement('div');
+    const info=document.createElement('div'); info.className='line-info';
     const name=document.createElement('strong'); name.textContent=line.product.name;
     const meta=document.createElement('small'); meta.textContent=[line.product.group,line.product.sku].filter(Boolean).join(' · ');
     info.append(name,meta);
@@ -83,11 +116,10 @@ function drawLines() {
       manual.oninput = () => { line.unit = manual.value.trim(); };
       unitLabel.append(manual);
     }
-    info.append(unitLabel);
-    const remove=document.createElement('button'); remove.type='button'; remove.textContent='Hapus';
+    const remove=document.createElement('button'); remove.type='button'; remove.className='remove'; remove.textContent='×';
     remove.setAttribute('aria-label','Hapus '+line.product.name);
     remove.onclick=()=>{lines.splice(i,1);drawLines();el('query').focus();};
-    row.append(info,label,remove); el('lines').append(row);
+    row.append(info,unitLabel,label,remove); el('lines').append(row);
   });
 }
 function pick(p) {
@@ -119,32 +151,73 @@ function init(rows) {
     const b = document.createElement('button'); b.type = 'button'; b.textContent = name; b.setAttribute('aria-pressed','false');
     b.onclick = () => {
       if (name === category) return;
-      category = name; el('causeBox').hidden=name!=='Barang Rusak';el('cause').required=name==='Barang Rusak'; el('status').textContent = '';
+      category = name; updateCauseFields(); el('resetForm').hidden=false; el('status').textContent = '';
       for (const item of el('types').children) item.setAttribute('aria-pressed',String(item === b));
       el('query').value = ''; el('productBox').hidden = false;
       el('destinationBox').hidden = name !== 'Mutasi'; el('destination').required = name === 'Mutasi';
-      showMatches(); el('query').focus();
+      showMatches(); (name==='Barang Rusak' ? el('cause') : el('query')).focus();
     }; el('types').append(b);
   }
 }
+function updateCauseFields() {
+  const damaged = category === 'Barang Rusak';
+  const other = damaged && el('cause').value === 'other';
+  el('causeBox').hidden = !damaged;
+  el('cause').disabled = !damaged;
+  el('cause').required = damaged;
+  el('otherCauseBox').hidden = !other;
+  el('otherCause').disabled = !other;
+  el('otherCause').required = other;
+  el('otherCause').setCustomValidity('');
+}
+el('cause').onchange = () => {
+  updateCauseFields();
+  if (!el('otherCause').disabled) el('otherCause').focus();
+};
+el('otherCause').oninput = () => el('otherCause').setCustomValidity('');
 el('query').oninput=showMatches;
 const maxPhotos=5;
 const photos=[];
 let preparing=false;
 function drawPhotos() {
   el('photoCount').textContent='('+photos.length+'/'+maxPhotos+')';
-  el('photoPicker').disabled=preparing || photos.length>=maxPhotos;
+  const picker = el('photoPicker');
+  picker.required = photos.length === 0;
+  picker.setCustomValidity(picker.required ? 'Lampirkan minimal satu foto bukti.' : '');
+  picker.disabled = preparing || photos.length >= maxPhotos;
   el('submit').disabled=preparing;
+  el('resetForm').disabled=preparing;
   el('photos').replaceChildren();
   photos.forEach((photo,index)=>{
     const tile=document.createElement('div'); tile.className='photo';
     const img=document.createElement('img');img.src=photo.preview;img.alt='Foto '+(index+1)+' · '+photo.name;
-    const remove=document.createElement('button');remove.type='button';remove.textContent='Hapus';
+    const remove=document.createElement('button');remove.type='button';remove.className='remove'; remove.textContent='×';
     remove.disabled=preparing;remove.setAttribute('aria-label','Hapus foto '+(index+1));
     remove.onclick=()=>{photos.splice(index,1);el('photoStatus').textContent='';drawPhotos();};
     tile.append(img,remove);el('photos').append(tile);
   });
 }
+drawPhotos();
+el('resetForm').onclick = () => {
+  if (busy || preparing) return;
+  el('entry').reset();
+  lines = [];
+  photos.length = 0;
+  category = '';
+  attempt = null;
+  for (const button of el('types').children) button.setAttribute('aria-pressed', 'false');
+  updateCauseFields();
+  el('destination').required = false;
+  el('destinationBox').hidden = true;
+  el('productBox').hidden = true;
+  el('resetForm').hidden = true;
+  el('photoStatus').textContent = '';
+  drawPhotos();
+  drawLines();
+  showMatches();
+  el('status').textContent = 'Form sudah dikosongkan.';
+  el('types').firstElementChild?.focus();
+};
 async function preparePhoto(file) {
   const url=URL.createObjectURL(file);
   try {
@@ -186,6 +259,7 @@ el('photoPicker').onchange=async event=>{
 };
 el('entry').onsubmit = async e => {
   e.preventDefault(); if (!lines.length || !category || busy || preparing) return;
+  if (!el('incident').reportValidity() || !el('photoPicker').reportValidity()) return;
   if (el('query').value.trim()) {
     el('status').textContent='Pilih barang yang sedang dicari atau kosongkan pencarian sebelum mengirim.';
     el('query').focus(); return;
@@ -199,8 +273,20 @@ el('entry').onsubmit = async e => {
     }
     items.push({key:line.product.key,unit:line.unit,amount});
   }
+  let cause = '';
+  if (category === 'Barang Rusak') {
+    cause = el('cause').value;
+    if (cause === 'other') {
+      cause = el('otherCause').value.trim();
+      if (!cause) {
+        el('otherCause').setCustomValidity('Tuliskan penyebab barang rusak.');
+        el('otherCause').reportValidity();
+        return;
+      }
+    }
+  }
   const data={category,items,staff:el('staff').value.trim(),incident:el('incident').value,production:el('production').value,
-    notes:el('notes').value.trim(),cause:category==='Barang Rusak'?el('cause').value.trim():'',
+    notes:el('notes').value.trim(),cause,
     destination:category==='Mutasi'?el('destination').value.trim():''};
   const fingerprint = JSON.stringify([data,photos.map(p=>p.id)]);
   if (!attempt || attempt.fingerprint!==fingerprint) attempt={fingerprint,id:keyForReport()};
@@ -211,7 +297,8 @@ el('entry').onsubmit = async e => {
     const id=await request('report',data);
     if(id!==data.id) throw Error('Nomor konfirmasi tidak cocok. Coba kirim kembali.');
     attempt=null;photos.length=0;lines=[];drawPhotos();drawLines();el('query').value='';showMatches();
-    for(const field of ['cause','production','notes','destination']) el(field).value='';
+    for(const field of ['cause','otherCause','incident','production','notes','destination']) el(field).value='';
+    updateCauseFields();
     el('photoStatus').textContent='';el('status').textContent='Laporan tersimpan · '+id;
   } catch(err){el('status').textContent='Laporan belum terkonfirmasi. '+err.message+' Coba kirim kembali dari halaman ini.';}
   finally { busy=false;el('controls').disabled=false; }
