@@ -1,0 +1,223 @@
+<!doctype html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Form Penyesuaian Stock Outlet · Maxbrand</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#f6f4ed;color:#272820;font:16px/1.5 'DM Sans',system-ui,sans-serif}main{max-width:610px;margin:auto;padding:28px 16px 60px}header{border-top:5px solid #bf922d;padding:20px 0 12px}header small{font-weight:750;letter-spacing:.12em;color:#635d48}h1{font-size:clamp(28px,5vw,38px);line-height:1.15;margin:10px 0}section,fieldset{background:white;border:1px solid #ddd9cb;border-radius:14px;padding:18px;margin:12px 0;min-width:0}label,legend{font-weight:650}input,select,button{font:inherit;min-height:44px}input,select{width:100%;border:1px solid #adafa0;border-radius:8px;padding:9px 12px;background:white;color:inherit;margin:6px 0 12px}button{border:1px solid #b9b9a9;border-radius:8px;padding:8px 14px;background:white;color:inherit;cursor:pointer}button:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid #89681b;outline-offset:2px}.chips{display:flex;flex-wrap:wrap;gap:8px}.chips button[aria-pressed=true],.primary{background:#303f36;color:white}.results{display:grid;gap:6px}.results button{text-align:left}.muted,output{color:#5c6156;font-size:14px}#chosen{font-weight:700}#notice{padding:10px 12px;background:#eee8d6;border-radius:8px}#status:empty{display:none}.primary{width:100%;font-weight:650}button:disabled{opacity:.5;cursor:default}[hidden]{display:none!important}
+.line{display:grid;grid-template-columns:minmax(0,1fr) 94px auto;align-items:center;gap:10px;border-top:1px solid #eee9df;padding:10px 0}.line input{margin:3px 0}.line small,.line label{display:block;font-size:13px}.line strong{overflow-wrap:anywhere}.line button{font-size:14px}.line input:invalid{border-color:#b16b48}
+.photos{display:flex;flex-wrap:wrap;gap:10px}.photo{width:104px;margin:0}.photo img{display:block;width:104px;height:82px;object-fit:cover;border-radius:6px}.photo button{width:100%;margin:4px 0}.photo a{display:block}#photoCount{font-weight:400}#photoStatus{display:block;margin-bottom:8px}
+</style></head>
+<body><main>
+<header><small>MAXBRAND</small><h1>Form Penyesuaian Stock Outlet</h1></header>
+<p id="notice" hidden></p>
+<form id="entry"><fieldset id="controls" style="padding:0;border:0;background:none;margin:0">
+<section><p style="margin-top:0"><strong>Jenis penyesuaian</strong></p><div id="types" class="chips" role="group" aria-label="Jenis penyesuaian"></div></section>
+<section id="productBox" hidden><label for="query">Tambah barang</label><input id="query" type="search" autocomplete="off" placeholder="Cari nama, varian, atau SKU"><div id="matches" class="results"></div><output id="hint" aria-live="polite"></output></section>
+<section id="basket" hidden><strong id="count"></strong><div id="lines"></div></section>
+<section id="proof" hidden><label for="photoPicker">Foto bukti <span id="photoCount">(0/5)</span></label><p class="muted" id="photoHelp">Opsional. Pilih hingga 5 foto untuk laporan ini.</p><input type="file" id="photoPicker" accept="image/*" multiple aria-describedby="photoHelp"><output id="photoStatus" aria-live="polite"></output><div id="photos" class="photos"></div></section>
+<section id="details" hidden><label for="staff">Nama staf</label><input id="staff" autocomplete="name" required><label for="incident">Tanggal kejadian</label><input id="incident" type="date" required>
+<label for="production">Tanggal produksi (jika ada)</label><input id="production" type="date">
+<div id="causeBox" hidden><label for="cause">Penyebab rusak</label><input id="cause" maxlength="500"></div>
+<label for="notes">Keterangan (opsional)</label><input id="notes" maxlength="1500"><div id="destinationBox" hidden><label for="destination">Tujuan mutasi</label><input id="destination"></div><button class="primary" type="submit" id="submit">Kirim laporan</button></section>
+</fieldset></form><p id="status" role="status" aria-live="polite"></p>
+</main><script>
+const params=new URLSearchParams(location.hash.slice(1));
+const endpoint=params.get('api') || '';
+async function request(action, report) {
+  if(!/^https:\/\/script\.google\.com\/macros\/s\/[a-zA-Z0-9_-]+\/exec$/.test(endpoint) || !params.get('key') || !params.get('outlet'))
+    throw Error('Buka tautan khusus outlet yang diberikan HO.');
+  const response=await fetch(endpoint,{method:'POST',credentials:'omit',referrerPolicy:'no-referrer',headers:{'Content-Type':'text/plain;charset=utf-8'},
+    body:JSON.stringify({action, report, outlet:params.get('outlet'), key:params.get('key')})});
+  if(!response.ok) throw Error('Server belum bisa dihubungi. Coba kembali.');
+  const reply=await response.json();
+  if(!reply.ok) throw Error(reply.error || 'Permintaan gagal.');
+  return reply.result;
+}
+const categories = ['Barang Rusak','R&D','Foto','Mutasi','Retur','Complimentary'];
+const el = id => document.getElementById(id);
+let products = [], category = '', lines = [], busy = false, attempt = null;
+function keyForReport() {
+  if (globalThis.crypto && crypto.randomUUID) return crypto.randomUUID();
+  const b = new Uint8Array(16); crypto.getRandomValues(b);
+  return Array.from(b,n=>n.toString(16).padStart(2,'0')).join('');
+}
+function productKey(p) {
+  return p.key;
+}
+function drawLines() {
+  el('basket').hidden = !lines.length;
+  el('details').hidden = !lines.length;
+  el('proof').hidden = !lines.length;
+  el('count').textContent = 'Daftar laporan · '+lines.length+' jenis barang';
+  el('lines').replaceChildren();
+  lines.forEach((line,i)=>{
+    const row=document.createElement('div'); row.className='line';
+    const info=document.createElement('div');
+    const name=document.createElement('strong'); name.textContent=line.product.name;
+    const meta=document.createElement('small'); meta.textContent=[line.product.group,line.product.sku].filter(Boolean).join(' · ');
+    info.append(name,meta);
+    const label=document.createElement('label'); label.textContent='Jumlah';
+    const input=document.createElement('input'); input.className='qty'; input.inputMode='decimal'; input.required=true;
+    input.setAttribute('aria-label','Jumlah '+line.product.name);
+    input.value=line.qty; input.placeholder='0';
+    input.oninput=()=>{line.qty=input.value;input.setCustomValidity('');};
+    label.append(input);
+    const unitLabel = document.createElement('label');
+    unitLabel.textContent = 'Satuan';
+    if (line.product.units.length) {
+      const select = document.createElement('select');
+      select.required = true;
+      if (line.product.units.length > 1) select.add(new Option('Pilih satuan', ''));
+      for (const unit of line.product.units) select.add(new Option(unit, unit));
+      select.value = line.unit;
+      select.onchange = () => { line.unit = select.value; };
+      unitLabel.append(select);
+    } else {
+      const manual = document.createElement('input');
+      manual.required = true;
+      manual.maxLength = 60;
+      manual.placeholder = 'Mis. pcs atau gr';
+      manual.value = line.unit;
+      manual.oninput = () => { line.unit = manual.value.trim(); };
+      unitLabel.append(manual);
+    }
+    info.append(unitLabel);
+    const remove=document.createElement('button'); remove.type='button'; remove.textContent='Hapus';
+    remove.setAttribute('aria-label','Hapus '+line.product.name);
+    remove.onclick=()=>{lines.splice(i,1);drawLines();el('query').focus();};
+    row.append(info,label,remove); el('lines').append(row);
+  });
+}
+function pick(p) {
+  let i=lines.findIndex(l=>productKey(l.product)===productKey(p));
+  if(i<0){i=lines.length;lines.push({product:p,qty:'',unit:p.units.length===1?p.units[0]:''});}
+  drawLines(); el('query').value=''; showMatches();
+  const input=el('lines').querySelectorAll('.qty')[i];input.focus();input.select();
+}
+function showMatches() {
+  const query=el('query').value.trim().toLocaleLowerCase('id');
+  const terms=query.split(/\s+/);
+  const found=query ? products.filter(p=>terms.every(t=>(p.name+' '+p.sku).toLocaleLowerCase('id').includes(t))) : [];
+  el('matches').replaceChildren();
+  el('hint').textContent=!query?'Cari dan pilih satu per satu.':!found.length?'Barang tidak ditemukan. Coba nama atau SKU lain.':found.length>12?'Menampilkan 12 dari '+found.length+' hasil. Perjelas kata pencarian.':'';
+  for (const p of found.slice(0,12)) {
+    const b=document.createElement('button'); b.type='button';
+    b.textContent=[p.name,p.units.join(' / '),p.group,p.sku].filter(Boolean).join(' · ');
+    b.onclick=()=>pick(p); el('matches').append(b);
+  }
+}
+function init(rows) {
+  if (!rows.length) {el('status').textContent = 'Daftar barang masih kosong. Hubungi admin outlet.';return;}
+  if (rows.some(p => !Array.isArray(p.units))) {
+    el('status').textContent='HO perlu memperbarui deployment Apps Script agar pilihan satuan tersedia.';
+    return;
+  }
+  products = rows; el('status').textContent = '';
+  for (const name of categories) {
+    const b = document.createElement('button'); b.type = 'button'; b.textContent = name; b.setAttribute('aria-pressed','false');
+    b.onclick = () => {
+      if (name === category) return;
+      category = name; el('causeBox').hidden=name!=='Barang Rusak';el('cause').required=name==='Barang Rusak'; el('status').textContent = '';
+      for (const item of el('types').children) item.setAttribute('aria-pressed',String(item === b));
+      el('query').value = ''; el('productBox').hidden = false;
+      el('destinationBox').hidden = name !== 'Mutasi'; el('destination').required = name === 'Mutasi';
+      showMatches(); el('query').focus();
+    }; el('types').append(b);
+  }
+}
+el('query').oninput=showMatches;
+const maxPhotos=5;
+const photos=[];
+let preparing=false;
+function drawPhotos() {
+  el('photoCount').textContent='('+photos.length+'/'+maxPhotos+')';
+  el('photoPicker').disabled=preparing || photos.length>=maxPhotos;
+  el('submit').disabled=preparing;
+  el('photos').replaceChildren();
+  photos.forEach((photo,index)=>{
+    const tile=document.createElement('div'); tile.className='photo';
+    const img=document.createElement('img');img.src=photo.preview;img.alt='Foto '+(index+1)+' · '+photo.name;
+    const remove=document.createElement('button');remove.type='button';remove.textContent='Hapus';
+    remove.disabled=preparing;remove.setAttribute('aria-label','Hapus foto '+(index+1));
+    remove.onclick=()=>{photos.splice(index,1);el('photoStatus').textContent='';drawPhotos();};
+    tile.append(img,remove);el('photos').append(tile);
+  });
+}
+async function preparePhoto(file) {
+  const url=URL.createObjectURL(file);
+  try {
+    const img=new Image();
+    await new Promise((resolve,reject)=>{
+      img.onload=resolve;img.onerror=()=>reject(new Error('Foto '+file.name+' tidak dapat dibaca. Coba JPG atau PNG.'));
+      img.src=url;
+    });
+    const scale=Math.min(1,1600/Math.max(img.naturalWidth,img.naturalHeight));
+    const canvas=document.createElement('canvas');
+    canvas.width=Math.max(1,Math.round(img.naturalWidth*scale));
+    canvas.height=Math.max(1,Math.round(img.naturalHeight*scale));
+    const ctx=canvas.getContext('2d');
+    ctx.fillStyle='#fff';ctx.fillRect(0,0,canvas.width,canvas.height);
+    ctx.drawImage(img,0,0,canvas.width,canvas.height);
+    let preview=canvas.toDataURL('image/jpeg',0.82);
+    if(preview.length>2000023) preview=canvas.toDataURL('image/jpeg',0.6);
+    if(!preview.startsWith('data:image/jpeg;base64,') || preview.length>2000023)
+      throw new Error('Foto '+file.name+' gagal disiapkan. Coba ukuran lebih kecil.');
+    return {id:keyForReport(),name:file.name,preview};
+  } finally {URL.revokeObjectURL(url);}
+}
+el('photoPicker').onchange=async event=>{
+  const files=Array.from(event.target.files);event.target.value='';
+  if(!files.length || preparing || busy)return;
+  if(photos.length+files.length>maxPhotos){
+    el('photoStatus').textContent='Maksimal 5 foto. Anda masih bisa menambah '+(maxPhotos-photos.length)+' foto.';
+    return;
+  }
+  preparing=true;drawPhotos();
+  try{
+    for(const file of files){
+      el('photoStatus').textContent='Menyiapkan '+file.name+'…';
+      photos.push(await preparePhoto(file));
+    }
+    el('photoStatus').textContent='';
+  }catch(err){el('photoStatus').textContent=err.message || 'Foto gagal disiapkan.';}
+  finally{preparing=false;drawPhotos();}
+};
+el('entry').onsubmit = async e => {
+  e.preventDefault(); if (!lines.length || !category || busy || preparing) return;
+  if (el('query').value.trim()) {
+    el('status').textContent='Pilih barang yang sedang dicari atau kosongkan pencarian sebelum mengirim.';
+    el('query').focus(); return;
+  }
+  const items=[];
+  for (const [i,line] of lines.entries()) {
+    const raw=line.qty.trim(), amount=Number(raw.replace(',','.'));
+    if (!/^\d+(?:[.,]\d+)?$/.test(raw) || !Number.isFinite(amount) || amount<=0) {
+      const input=el('lines').querySelectorAll('.qty')[i];
+      input.setCustomValidity('Masukkan angka lebih dari nol tanpa pemisah ribuan.');input.reportValidity();return;
+    }
+    items.push({key:line.product.key,unit:line.unit,amount});
+  }
+  const data={category,items,staff:el('staff').value.trim(),incident:el('incident').value,production:el('production').value,
+    notes:el('notes').value.trim(),cause:category==='Barang Rusak'?el('cause').value.trim():'',
+    destination:category==='Mutasi'?el('destination').value.trim():''};
+  const fingerprint = JSON.stringify([data,photos.map(p=>p.id)]);
+  if (!attempt || attempt.fingerprint!==fingerprint) attempt={fingerprint,id:keyForReport()};
+  data.id = attempt.id;
+  data.photos=photos.map(p=>p.preview.slice('data:image/jpeg;base64,'.length));
+  busy=true;el('controls').disabled=true;el('status').textContent='Mengirim laporan…';
+  try {
+    const id=await request('report',data);
+    if(id!==data.id) throw Error('Nomor konfirmasi tidak cocok. Coba kirim kembali.');
+    attempt=null;photos.length=0;lines=[];drawPhotos();drawLines();el('query').value='';showMatches();
+    for(const field of ['cause','production','notes','destination']) el(field).value='';
+    el('photoStatus').textContent='';el('status').textContent='Laporan tersimpan · '+id;
+  } catch(err){el('status').textContent='Laporan belum terkonfirmasi. '+err.message+' Coba kirim kembali dari halaman ini.';}
+  finally { busy=false;el('controls').disabled=false; }
+};
+el('status').textContent='Memuat katalog outlet…';
+request('catalog').then(result=>{
+  el('notice').hidden=false;el('notice').textContent=result.outlet;init(result.products);
+}).catch(err=>{el('status').textContent=err.message;});
+</script></body></html>
