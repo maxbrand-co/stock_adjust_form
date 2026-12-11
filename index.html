@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Form Penyesuaian Stock Outlet · Maxbrand</title>
 <style>
-*{box-sizing:border-box}body{margin:0;background:#f6f4ed;color:#272820;font:16px/1.5 'DM Sans',system-ui,sans-serif}main{max-width:610px;margin:auto;padding:28px 16px 60px}header{border-top:5px solid #bf922d;padding:20px 0 12px}header small{font-weight:750;letter-spacing:.12em;color:#635d48}header h1{font-size:clamp(30px,6vw,42px);font-weight:800;line-height:1.12;letter-spacing:-.025em;overflow-wrap:anywhere;margin:8px 0 5px}.form-title{font-size:16px;line-height:1.4;font-weight:500;color:#5c6156;margin:4px 0}section,fieldset{background:white;border:1px solid #ddd9cb;border-radius:14px;padding:18px;margin:12px 0;min-width:0}label,legend{font-weight:650}input,select,button{font:inherit;min-height:44px}input,select{width:100%;border:1px solid #adafa0;border-radius:8px;padding:9px 12px;background:white;color:inherit;margin:6px 0 12px}button{border:1px solid #b9b9a9;border-radius:8px;padding:8px 14px;background:white;color:inherit;cursor:pointer}button:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid #89681b;outline-offset:2px}.chips{display:flex;flex-wrap:wrap;gap:8px}.chips button[aria-pressed=true],.primary{background:#303f36;color:white}.results{display:grid;gap:6px}.results button{text-align:left}.muted,output{color:#5c6156;font-size:14px}#chosen{font-weight:700}#status:empty{display:none}.primary{width:100%;font-weight:650}button:disabled{opacity:.5;cursor:default}[hidden]{display:none!important}
+*{box-sizing:border-box}body{margin:0;background:#f6f4ed;color:#272820;font:16px/1.5 'DM Sans',system-ui,sans-serif}main{max-width:610px;margin:auto;padding:28px 16px 60px}header{border-top:5px solid #bf922d;padding:20px 0 12px}header small{font-weight:750;letter-spacing:.12em;color:#635d48}header .form-title,header .outlet-name{font-size:20px;line-height:1.35;overflow-wrap:anywhere}header .form-title{font-weight:600;margin:8px 0 0}header .outlet-name{font-weight:700;margin:2px 0 0}section,fieldset{background:white;border:1px solid #ddd9cb;border-radius:14px;padding:18px;margin:12px 0;min-width:0}label,legend{font-weight:650}input,select,button{font:inherit;min-height:44px}input,select{width:100%;border:1px solid #adafa0;border-radius:8px;padding:9px 12px;background:white;color:inherit;margin:6px 0 12px}button{border:1px solid #b9b9a9;border-radius:8px;padding:8px 14px;background:white;color:inherit;cursor:pointer}button:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid #89681b;outline-offset:2px}.chips{display:flex;flex-wrap:wrap;gap:8px}.chips button[aria-pressed=true],.primary{background:#303f36;color:white}.results{display:grid;gap:6px}.results button{text-align:left}.muted,output{color:#5c6156;font-size:14px}#chosen{font-weight:700}#status:empty{display:none}.primary{width:100%;font-weight:650}button:disabled{opacity:.5;cursor:default}[hidden]{display:none!important}
 .line {
   display: grid;
   grid-template-columns: minmax(0, 1fr) minmax(68px, 30%) 48px;
@@ -26,8 +26,8 @@
 <body><main>
 <header>
   <small>MAXBRAND</small>
-  <h1 id="notice" hidden></h1>
-  <p class="form-title">Form Penyesuaian Stock Outlet</p>
+  <h1 class="form-title">Form Penyesuaian Stock Outlet</h1>
+  <p class="outlet-name" id="notice" hidden></p>
 </header>
 <form id="entry"><fieldset id="controls" style="padding:0;border:0;background:none;margin:0">
 <section><p style="margin-top:0"><strong>Jenis penyesuaian</strong></p><div id="types" class="chips" role="group" aria-label="Jenis penyesuaian"></div>
