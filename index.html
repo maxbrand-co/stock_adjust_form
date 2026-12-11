@@ -51,7 +51,7 @@
 </div></section>
 <section id="productBox" hidden><label for="query">Tambah barang</label><input id="query" type="search" autocomplete="off" placeholder="Cari nama, varian, atau SKU"><div id="matches" class="results"></div><output id="hint" aria-live="polite"></output></section>
 <section id="basket" hidden><strong id="count"></strong><div id="lines"></div></section>
-<section id="proof" hidden><label for="photoPicker">Foto bukti <span id="photoCount">(0/5)</span></label><p class="muted" id="photoHelp">Wajib melampirkan 1–5 foto per laporan.</p><input type="file" id="photoPicker" accept="image/*" multiple required aria-describedby="photoHelp"><output id="photoStatus" aria-live="polite"></output><div id="photos" class="photos"></div></section>
+<section id="proof" hidden><label for="photoPicker">Foto bukti <span id="photoCount">(0/5)</span></label><p class="muted" id="photoHelp">Wajib melampirkan minimal 1 foto. Maksimal 5 foto.</p><input type="file" id="photoPicker" accept="image/*" multiple required aria-describedby="photoHelp"><output id="photoStatus" aria-live="polite"></output><div id="photos" class="photos"></div></section>
 <section id="details" hidden><label for="staff">Nama staf</label><input id="staff" autocomplete="name" required><label for="incident">Tanggal kejadian (wajib)</label><input id="incident" type="date" required>
 <label for="production">Tanggal produksi (jika ada)</label><input id="production" type="date">
 
@@ -235,18 +235,28 @@ async function preparePhoto(file) {
       img.onload=resolve;img.onerror=()=>reject(new Error('Foto '+file.name+' tidak dapat dibaca. Coba JPG atau PNG.'));
       img.src=url;
     });
-    const scale=Math.min(1,1600/Math.max(img.naturalWidth,img.naturalHeight));
-    const canvas=document.createElement('canvas');
-    canvas.width=Math.max(1,Math.round(img.naturalWidth*scale));
-    canvas.height=Math.max(1,Math.round(img.naturalHeight*scale));
-    const ctx=canvas.getContext('2d');
-    ctx.fillStyle='#fff';ctx.fillRect(0,0,canvas.width,canvas.height);
-    ctx.drawImage(img,0,0,canvas.width,canvas.height);
-    let preview=canvas.toDataURL('image/jpeg',0.82);
-    if(preview.length>2000023) preview=canvas.toDataURL('image/jpeg',0.6);
-    if(!preview.startsWith('data:image/jpeg;base64,') || preview.length>2000023)
-      throw new Error('Foto '+file.name+' gagal disiapkan. Coba ukuran lebih kecil.');
-    return {id:keyForReport(),name:file.name,preview};
+    const maxBytes = 1_000_000;
+    const canvas = document.createElement('canvas');
+    const ctx = canvas.getContext('2d');
+    const longestSide = Math.max(img.naturalWidth, img.naturalHeight);
+    for (const [targetSide, quality] of [[1600, 0.82], [1600, 0.68], [1280, 0.70], [960, 0.68], [640, 0.65]]) {
+      const scale = Math.min(1, targetSide / longestSide);
+      canvas.width = Math.max(1, Math.round(img.naturalWidth * scale));
+      canvas.height = Math.max(1, Math.round(img.naturalHeight * scale));
+      ctx.fillStyle = '#fff';
+      ctx.fillRect(0, 0, canvas.width, canvas.height);
+      ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
+      const jpeg = await new Promise(resolve => canvas.toBlob(resolve, 'image/jpeg', quality));
+      if (!jpeg || jpeg.type !== 'image/jpeg' || !jpeg.size || jpeg.size >= maxBytes) continue;
+      const preview = await new Promise((resolve, reject) => {
+        const reader = new FileReader();
+        reader.onload = () => resolve(reader.result);
+        reader.onerror = () => reject(new Error('Foto '+file.name+' gagal dibaca.'));
+        reader.readAsDataURL(jpeg);
+      });
+      return {id:keyForReport(), name:file.name, preview};
+    }
+    throw new Error('Foto '+file.name+' gagal diperkecil menjadi di bawah 1 MB. Pilih ulang foto.');
   } finally {URL.revokeObjectURL(url);}
 }
 el('photoPicker').onchange=async event=>{
