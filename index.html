@@ -77,7 +77,7 @@ async function request(action, report) {
   if(!reply.ok) throw Error(reply.error || 'Permintaan gagal.');
   return reply.result;
 }
-const categories = ['Barang Rusak','R&D','Foto','Mutasi','Retur','Complimentary'];
+const categories = ['Barang Rusak','R&D','Foto','Complimentary','Mutasi','Retur'];
 const el = id => document.getElementById(id);
 let products = [], category = '', lines = [], busy = false, attempt = null;
 function keyForReport() {
